@@ -1,0 +1,27 @@
+# Confluence API endpoint
+$baseUrl = "https://your-confluence-site.com/rest/api/content"
+
+# Credentials
+$username = "your_username"
+$password = "your_password"
+
+# Article ID of the Confluence page you want to update
+$articleId = "your_article_id"
+
+# New content for the Confluence article
+$newContent = @{
+    "version" = @{
+        "number" = (Invoke-RestMethod -Uri "$baseUrl/$articleId" -Credential (Get-Credential -UserName $username -Message "Enter your Confluence credentials") -Method Get).version.number + 1
+    }
+    "title" = "Updated Title"
+    "type" = "page"
+    "body" = @{
+        "storage" = @{
+            "value" = "Updated content goes here"
+            "representation" = "storage"
+        }
+    }
+} | ConvertTo-Json
+
+# Update the Confluence article
+Invoke-RestMethod -Uri "$baseUrl/$articleId" -Credential (Get-Credential -UserName $username -Message "Enter your Confluence credentials") -Method Put -ContentType "application/json" -Body $newContent

@@ -1,0 +1,42 @@
+# Parameters
+$baseUrl = "https://your-confluence-domain.atlassian.net/wiki"  # Confluence base URL
+$pageId = "123456"  # ID of the page to which you want to attach the file
+$filePath = "C:\path\to\your\file.txt"  # Path to the file you want to attach
+$username = "your-email@example.com"  # Your Confluence username or email
+$apiToken = "your-api-token"  # Your Confluence API token
+
+# Confluence REST API URL for attaching files
+$uploadUrl = "$baseUrl/rest/api/content/$pageId/child/attachment"
+
+# Prepare the file for upload
+$fileName = [System.IO.Path]::GetFileName($filePath)
+$fileContent = [System.IO.File]::ReadAllBytes($filePath)
+
+# Prepare the multipart form data
+$boundary = [System.Guid]::NewGuid().ToString()
+$LF = "`r`n"
+$bodyLines = (
+    "--$boundary",
+    "Content-Disposition: form-data; name=`"file`"; filename=`"$fileName`"",
+    "Content-Type: application/octet-stream$LF$LF",
+    [System.Text.Encoding]::UTF8.GetString($fileContent),
+    "--$boundary--$LF"
+)
+$body = [System.Text.Encoding]::UTF8.GetBytes(($bodyLines -join $LF))
+
+# Create the HTTP request
+$headers = @{
+    Authorization = "Basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$username:$apiToken"))
+    "X-Atlassian-Token" = "no-check"
+    "Content-Type" = "multipart/form-data; boundary=$boundary"
+}
+
+# Send the request
+$response = Invoke-RestMethod -Uri $uploadUrl -Method Post -Headers $headers -Body $body
+
+# Check the response
+if ($response) {
+    Write-Host "File attached successfully!"
+} else {
+    Write-Host "Failed to attach the file."
+}
